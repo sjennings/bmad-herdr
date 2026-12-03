@@ -13,6 +13,10 @@ authors = [{ name = "Scott Jennings" }]
 keywords = ["bmad", "herdr", "herdr-core", "model-runway", "coding-agents", "code-review"]
 dependencies = []
 
+[project.urls]
+Homepage = "https://github.com/sjennings/bmad-herdr"
+Repository = "https://github.com/sjennings/bmad-herdr"
+
 [project.scripts]
 bmad-herdr = "bmad_herdr.cli:main"
 

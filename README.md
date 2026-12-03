@@ -1,6 +1,6 @@
 # bmad-herdr
 
-Deterministic multi-model agent orchestration for [BMad 7.x](https://github.com/bmad-code-org/BMAD-METHOD) workflows using [`herdr-core`](https://github.com/herdr-dev/herdr-core) (`hc`) and [`model-runway`](../model-runway).
+Deterministic multi-model agent orchestration for [BMad 7.x](https://github.com/bmad-code-org/BMAD-METHOD) workflows using [`herdr-core`](https://github.com/herdr-dev/herdr-core) (`hc`) and [`model-runway`](https://github.com/sjennings/model-runway).
 
 Instead of asking a coordinator LLM to improvise fragile shell loops for model selection, pane naming, stall detection, verification locking, Linear state syncing, and review telemetry, `bmad-herdr` moves all of that operational plumbing into tested, deterministic Python commands — paired with drop-in `_bmad/custom/` overlays that never touch installer-owned BMad skill files.
 
@@ -15,7 +15,7 @@ Instead of asking a coordinator LLM to improvise fragile shell loops for model s
 ## Prerequisites
 
 - Python 3.11+
-- [`model-runway`](../model-runway) on `PATH` (for quota- and benchmark-aware model selection)
+- [`model-runway`](https://github.com/sjennings/model-runway) on `PATH` (for quota- and benchmark-aware model selection)
 - [`herdr-core`](https://github.com/herdr-dev/herdr-core) (`hc`) on `PATH` (optional — falls back to non-interactive CLI execution when `$HC_TERMINAL_ID` is unset)
 - One or more supported agent CLIs (`claude`, `codex`, `agy`, `pi`)
 
