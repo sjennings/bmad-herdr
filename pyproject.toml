@@ -1,0 +1,20 @@
+[build-system]
+requires = ["hatchling>=1.24"]
+build-backend = "hatchling.build"
+
+[project]
+name = "bmad-herdr"
+version = "0.1.0"
+description = "Deterministic Herdr + model-runway agent dispatcher, verification runner, Linear lifecycle sync, and metrics ledger for BMad 7.x workflows"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.11"
+authors = [{ name = "Scott Jennings" }]
+keywords = ["bmad", "herdr", "herdr-core", "model-runway", "coding-agents", "code-review"]
+dependencies = []
+
+[project.scripts]
+bmad-herdr = "bmad_herdr.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/bmad_herdr"]

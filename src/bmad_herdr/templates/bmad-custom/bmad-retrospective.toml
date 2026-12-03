@@ -1,0 +1,7 @@
+# Retrospective overrides: surface empirical Herdr/lens metrics from
+# reports/bmad-metrics/ and keep the ledger pruned regularly.
+
+[workflow]
+activation_steps_append = [
+  "If `{project-root}/reports/bmad-metrics` exists, run `bmad-herdr metrics report --epic \"<epic slug>\" --root \"{project-root}\"` (and without `--epic` if the epic has no recorded entries yet) and include provider reliability, stall rate, and triage precision in the retrospective's Process section. Then run `bmad-herdr metrics prune --root \"{project-root}\"` to rotate entries older than 90 days into `archive-summary.json`.",
+]

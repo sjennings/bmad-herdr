@@ -1,0 +1,5 @@
+# Standalone bmad-code-review overrides.
+# Shared Herdr reviewer dispatch and external / deferral-skeptic thorough lenses
+# live in _bmad/custom/rules.toml (`herdr-reviewers`).
+
+[workflow]

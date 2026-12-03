@@ -1,0 +1,8 @@
+# Interactive bmad-build overrides.
+# Shared Herdr dispatch, verification, adaptive review, convergence loop, and
+# Linear lifecycle rules live in _bmad/custom/rules.toml.
+
+[workflow]
+activation_steps_prepend = [
+  "Before Step 1, for an explicitly named Linear issue ID, check tickets.py find <issue-id>. If no local ticket matches, use the Product Owner Board workflow to adopt that exact issue when the active initiative's approved plan uniquely names its epic. If the epic is ambiguous, ask which local epic owns it. Refresh linked status, assignee and blockers through Board before handing off, then rerun find. Never treat authentication errors, ambiguous matches, or a malformed tree as a missing issue. Do not create an issue or change its parent, project or text from this preflight; Build's only Linear writes are the state changes in Tracker start and Tracker finish. Continue normal Build steps and checkpoints only after lookup succeeds.",
+]

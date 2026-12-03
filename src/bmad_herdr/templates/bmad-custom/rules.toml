@@ -1,0 +1,72 @@
+# Cross-skill BMad customization rules installed by bmad-herdr.
+# Consolidates Herdr dispatch, adaptive review tiers, convergence loops,
+# Linear lifecycle sync, and retrospective metrics without editing
+# installer-owned skill files.
+
+[[rules]]
+id = "herdr-reviewers"
+match = ["bmad-build", "bmad-build-auto", "bmad-code-review"]
+
+[rules.workflow]
+persistent_facts = [
+  "Reviewers via bmad-herdr: run every active review lens together as one batch through `bmad-herdr dispatch run` following `_bmad/custom/agents/herdr-agents.md` in the project root (substituting runtime placeholders into each lens's prompt file and setting `--exclude-provider` to the change author's provider). This replaces the shipped same-model subagent rule, automatically handles Herdr vs non-Herdr fallback, overrides output-channel instructions to `<work dir>/findings.md`, detects stalls deterministically, closes finished reviewers immediately, and checks `git status` for stray edits. Triage begins only once the batch returns `status: completed`.",
+]
+
+[[rules.workflow.thorough_lenses]]
+id = "external"
+name = "External models, picked by quota"
+instruction = '''
+Read `_bmad/custom/lenses/external-reviewers.md` in the project root (the nearest folder above the working directory that holds `_bmad/`) in full and follow it as this lens's instructions, with this review step's runtime values substituted.
+'''
+
+[[rules.workflow.thorough_lenses]]
+id = "deferral-skeptic"
+name = "Deferral Skeptic"
+instruction = '''
+Read `_bmad/custom/lenses/deferral-skeptic.md` in the project root (the nearest folder above the working directory that holds `_bmad/`) in full and follow it as this lens's instructions, with this review step's runtime values substituted.
+'''
+
+[[rules]]
+id = "build-herdr-and-lifecycle"
+match = ["bmad-build", "bmad-build-auto"]
+
+[rules.workflow]
+review = "auto"
+
+persistent_facts = [
+  "Verification via bmad-herdr: wherever this workflow runs `{plan_file}`'s `## Verification` commands (after implementation, in oneshot, or after review patches) or a full-suite check, run `bmad-herdr verify --plan \"{plan_file}\" --root \"{project-root}\"` (or `--cmd \"<command>\"`). It serializes build-mutating commands sharing build artifacts, runs independent checks in parallel, uses Herdr when `$HC_TERMINAL_ID` is set (inline otherwise), kills checks that block on input, checks exit codes and `RESULT: PASS/FAIL`, and cleans up panes.",
+  "Post-implementer policy guard: after implementation and after review patches (before launching review), run `bmad-herdr dispatch policy-check --root \"{project-root}\" --baseline \"{baseline_revision}\"`. Fix every reported policy violation before proceeding to review.",
+  "Adaptive review tiers and convergence loops: on Pass 1, `low` risk + `oneshot` uses `quick_lenses` (`quick` + `deferral-skeptic`, 2 cross-family reviewers); `medium` or `high` risk (even if `oneshot`) or any `full` route uses `thorough_lenses`. On a follow-up review pass (after `patch` or `followup_review_recommended: true`), skip `blind-hunter` and run targeted lenses (`edge-case-hunter`, `verification-gap`, `deferral-skeptic`, and 1 cross-family `external` reviewer) focused on the patched diff and sibling invariants. Cap follow-up patch passes at 2: if follow-up pass 2 still patches a `high` finding, halt and escalate to the user (`bmad-build`) or HALT with status `blocked` (`bmad-build-auto`).",
+  "Follow-up review before Done: after triaging review patches (in both `bmad-build` and `bmad-build-auto`), set `followup_review_recommended` in `{plan_file}` frontmatter — `true` on pass 1 if any patched entry was `high` or two or more `medium` entries were patched, `true` on a follow-up pass only if that pass patched a `high`, otherwise `false`. Before moving a ticket's plan to `done` or its tracker issue to Done, read `followup_review_recommended`: when it is `true` and no later review pass has run, run one follow-up pass first, or when that is not possible state plainly in the final report that a recommended follow-up review did not run and leave Linear `In Review`.",
+  "Oneshot scope check: a build on the `oneshot` route that turns out to need files beyond the ones its plan names, or a second review pass, has outgrown a oneshot. Stop, write the reason in `## Implementation Notes`, and re-route it to a full plan: set `route: full` and `status: draft` in `{plan_file}` and continue from the planning step, as the step's own replan rule does for an intent gap.",
+  "Sibling-ticket continuity: during step-02 planning on an epic ticket, in addition to direct `after:` plans, scan already-`built` or `done` sibling plans in the same epic whose `## Code Map` touches overlapping files and inspect their open deferrals (in both `deferred-work.md` and plan frontmatter `deferred:`), so shared invariants stay consistent and any earlier deferral resolved by this ticket is explicitly noted.",
+]
+
+activation_steps_append = [
+  "Tracker start: once `tickets.py find` resolves a ticket with a `tracker_id`, before planning begins, run `bmad-herdr linear start --ref \"<find's ref>\" --root \"{project-root}\"`. Mirroring this ticket's tracker fields is permitted despite Step 1's rule against writing ticket files. If the JSON reports a Linear warning, tell the user why and continue the build.",
+]
+
+implementation_handoff = '''
+Run the implementer via `bmad-herdr dispatch` following `_bmad/custom/agents/herdr-agents.md` in the project root (`role: impl`, `--implementer`, `--difficulty <risk>`, and `--mode interactive` in `bmad-build` or `--mode unattended` in `bmad-build-auto`), using the prompt below with `{plan_file}` substituted. Re-engage the live implementer pane for `patch` findings with `bmad-herdr dispatch send-patch`, close it with `bmad-herdr dispatch close` before reverting on a `bad_plan` loopback, and close it when Build ends.
+
+> Read {plan_file} fully and implement it — the plan is the sole source of truth. Load every file listed in its frontmatter `context:` before you start.
+>
+> Implement this plan yourself. Do not invoke `bmad-build`, `bmad-build-auto`, or `bmad-agent-dev`, and do not delegate the plan itself to another subagent. You may delegate only bounded subtasks with explicit deliverables; integrate their results and verify the complete implementation yourself.
+>
+> When done, report what you changed, how you verified it, and anything left incomplete or risky. Write the report to `<work dir>/report.md`, replacing it each time you are asked for another report.
+>
+> Before writing the report:
+>
+> - wait for any checks or tests that you started to finish
+> - stop a check that has shown no sign of progress for a long while, and report it as stuck
+> - terminate any server or watcher.
+'''
+
+on_complete = "Record metrics, sync Linear, and clean up: (1) run `bmad-herdr metrics record-triage --plan \"{plan_file}\" --root \"{project-root}\"`; (2) run `bmad-herdr linear finish --plan \"{plan_file}\" --root \"{project-root}\"` and include its `summary_line` (or any Linear warning) as one line of the final summary — it deterministically enforces `followup_review_recommended: true` staying `In Review`, mirrors the updated state, commits the leaf file, and never sets `Canceled`; (3) if an implementer Herdr pane is still open, close it with `bmad-herdr dispatch close --state <state_file>`."
+
+[[rules.workflow.quick_lenses]]
+id = "deferral-skeptic"
+name = "Deferral Skeptic"
+instruction = '''
+Read `_bmad/custom/lenses/deferral-skeptic.md` in the project root (the nearest folder above the working directory that holds `_bmad/`) in full and follow it as this lens's instructions, with this review step's runtime values substituted.
+'''

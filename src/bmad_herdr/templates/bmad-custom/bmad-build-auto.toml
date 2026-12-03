@@ -1,0 +1,8 @@
+# Unattended bmad-build-auto overrides.
+# Shared Herdr dispatch, verification, adaptive review, convergence loop, and
+# Linear lifecycle rules live in _bmad/custom/rules.toml.
+
+[workflow]
+persistent_facts = [
+  "Unattended Herdr dispatch: always pass `--mode unattended` to `bmad-herdr dispatch run`. Never wait on operator input or ask the user; if an implementer returns `outcome: blocked` or writes `BLOCKED:`, record the blocking detail and HALT with status `blocked`.",
+]
